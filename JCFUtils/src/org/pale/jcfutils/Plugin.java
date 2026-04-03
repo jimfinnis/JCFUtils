@@ -301,8 +301,8 @@ public class Plugin extends JavaPlugin {
                         ct+=grow(w,bx,by,bz,Material.MOSSY_COBBLESTONE);
                         break;
                     case COBBLESTONE_WALL:
-                        if(rand.nextInt(2)==0) // rarer
-                        ct+=grow(w,bx,by,bz,Material.MOSSY_COBBLESTONE_WALL);
+//                        if(rand.nextInt(2)==0) // rarer
+//                        ct+=grow(w,bx,by,bz,Material.MOSSY_COBBLESTONE_WALL);
                         break;
                     default:
                         break;
