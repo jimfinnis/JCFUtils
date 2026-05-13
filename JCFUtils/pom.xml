@@ -9,7 +9,7 @@
   <properties>
     <maven.compiler.source>1.8</maven.compiler.source>
     <maven.compiler.target>1.8</maven.compiler.target>
-    <server.dir>/home/white/mc/server</server.dir>
+      <server.dir>${project.basedir}</server.dir>
     <server.plugindir>${server.dir}/plugins</server.plugindir>
   </properties>
   
