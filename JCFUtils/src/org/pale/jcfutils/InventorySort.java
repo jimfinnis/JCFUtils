@@ -75,8 +75,6 @@ public class InventorySort {
                             item1.setAmount(item1.getAmount() + item2.getAmount());
                             needed = maxStackSize - item1.getAmount();
                         }
-                    } else {
-                        if(item1.getType()==item2.getType())
                     }
                 }
             }
