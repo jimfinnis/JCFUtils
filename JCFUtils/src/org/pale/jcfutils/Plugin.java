@@ -18,6 +18,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Fence;
 import org.bukkit.command.Command;
@@ -26,6 +28,7 @@ import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -37,6 +40,8 @@ import org.pale.jcfutils.Command.Registry;
 import org.pale.jcfutils.listeners.*;
 import org.pale.jcfutils.region.Region;
 import org.pale.jcfutils.region.RegionManager;
+
+import javax.management.remote.JMXConnectorFactory;
 
 
 public class Plugin extends JavaPlugin {
@@ -285,6 +290,20 @@ public class Plugin extends JavaPlugin {
         }
     }
 
+    @Cmd(desc = "sort the container on line of sight", usage = "", player = true, argc = 0)
+    public void sortcont(CallInfo c) {
+        // find the container on line of sight. We only do the first (hopefully nearest)
+        for (Block b : c.getPlayer().getLineOfSight(null, 20)) {
+            BlockState bs = b.getState();
+            if (bs instanceof Container cc) {
+                // and sort
+                c.msg("Sorting "+b.toString());
+                Inventory inv = cc.getInventory();
+                InventorySort.sort(inv);
+                break;
+            }
+        }
+    }
 
     @Cmd(desc = "remove vines locally", usage = "<distance>", player = true, argc = 1)
     public void devine(CallInfo c) {
