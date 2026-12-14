@@ -1,6 +1,8 @@
 package org.pale.jcfutils.region;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.bukkit.Location;
@@ -15,11 +17,15 @@ public class Region implements ConfigurationSerializable {
 	private BoundingBox aabb; // region bounding box - keep private to avoid vol recalc being skipped
 	public int id;
 	public String name,desc;
-	public Region link; // this part gets generated from linkID
-	public int linkID=0; // this part gets saved 
+	public Region link; // this part gets generated from linkID - it's the parent of this region
+	public int linkID=0; // this part gets saved
+    public boolean isSubtractive = false; // if a child, is the link subtractive? Am I subtracted from the region in "link"?
 	private double volume; // accessible only via a getter from outside - is volume of me + all things linked to me! See fixVolumes in RegionManager
 	double myVolume; // my volume not including any links - used by RegionManager.fixVolumes
 	public double getVolume() { return volume; }
+
+    // built by rebuild(); children which subtract from me.
+    List<Region> subtractive_children = new ArrayList<>();
 	
 	// note - keep package-private, so that it must be created through RegionManager
 	Region(BoundingBox _aabb,int _id){
@@ -41,13 +47,22 @@ public class Region implements ConfigurationSerializable {
 		volume = myVolume;
 	}
 	
-	// add linked volume to my volume, and subtract the intersection.
+	// volume of the intersection of my box with another region's box (0 if they don't overlap)
+	double intersectionVolume(Region r) {
+		if(!aabb.overlaps(r.aabb))
+			return 0; // BoundingBox.intersection() throws if there's no overlap
+		BoundingBox inter = aabb.clone(); // intersection modifies the object, and we don't want that!
+		return inter.intersection(r.aabb).getVolume();
+	}
+
+	// additive child: add its volume to mine, and subtract the intersection.
 	void addLinkedVolume(Region r) {
-		volume += r.myVolume;
-		if(aabb.overlaps(r.aabb)) {
-			BoundingBox inter = aabb.clone(); // intersection modifies the object, and we don't want that!
-			volume -= inter.intersection(r.aabb).getVolume();
-		}
+		volume += r.myVolume - intersectionVolume(r);
+	}
+
+	// subtractive child: remove a volume (calculated by RegionManager.fixVolumes)
+	void subtractVolume(double v) {
+		volume -= v;
 	}
 
 	///////////////////////// SERIALIZATION /////////////////////////////
@@ -60,6 +75,7 @@ public class Region implements ConfigurationSerializable {
             m.put("desc",desc);
             m.put("id", id);
             m.put("linkID",linkID);
+            m.put("subtract", isSubtractive);
             return m;
 	}
 	// deserialization ctor
@@ -74,10 +90,8 @@ public class Region implements ConfigurationSerializable {
             }
             
             id = (int)m.get("id");
-            if(m.containsKey("linkID"))
-                linkID = (int)m.get("linkID");
-            else
-                linkID = 0;
+            linkID = (int) m.getOrDefault("linkID", 0);
+            isSubtractive = (boolean)m.getOrDefault("subtract", false);
 	}
 
 
@@ -87,13 +101,13 @@ public class Region implements ConfigurationSerializable {
 		Plugin.log("Including location "+loc.toString());
 		aabb.union(loc);
 		Plugin.log("AABB is now "+aabb.toString());
-		myVolume = aabb.getVolume(); // fixVolumes and rebuildChunks must be run!
+		myVolume = aabb.getVolume(); // rebuild must be run
 	}
 
 	// change the bounding box
 	void setAABB(BoundingBox aabb2) {
 		aabb = aabb2;
-		myVolume = aabb.getVolume(); // fixVolumes and rebuildChunks must be run!
+		myVolume = aabb.getVolume(); // rebuild must be run
 	}
 	
 	public String getAABBString() {

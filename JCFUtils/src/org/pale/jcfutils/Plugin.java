@@ -571,8 +571,12 @@ public class Plugin extends JavaPlugin {
         }
     }
 
-    @Cmd(desc = "link region(s) to another region, making it a child of that region", usage = "<childid|l> <parentid>", argc = 2)
-    public void reglink(CallInfo c) {
+    /**
+     * Used to add region links - both additive and subtractive.
+     * @param c
+     * @param subtractive
+     */
+    private void reglink(CallInfo c, boolean subtractive){
         RegionManager rm = RegionManager.getManager(c.getWorld());
         Region rthis;
         String[] args = c.getArgs();
@@ -595,11 +599,20 @@ public class Plugin extends JavaPlugin {
                 }
 
                 RegionManager.setLastEdited(c.getPlayer(), rthis);
-                rm.link(rparent, rthis);
-                c.msg("Region linked");
+                rm.link(rparent, rthis, subtractive);
+                c.msg(subtractive ? "Region linked as a hole in its parent" : "Region linked");
             }
         }
+    }
 
+    @Cmd(desc = "link region(s) to another region, making it a child of that region", usage = "<childid|l> <parentid>", argc = 2)
+    public void reglink(CallInfo c) {
+        reglink(c,false);
+    }
+
+    @Cmd(desc = "link region(s) to another region, making it a subtractive child of that region (any locs it contains will NOT be in the parent)", usage = "<childid|l> <parentid>", argc = 2)
+    public void regsub(CallInfo c) {
+        reglink(c,true);
     }
 
     private void showReg(CallInfo c, Region r) {

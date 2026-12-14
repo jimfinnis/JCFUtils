@@ -125,44 +125,80 @@ public class RegionManager {
         return list;
     }
     
-    
-    private void rebuildChunks() {
-        // placeholder - we'll do this whenever we reload the entire region list.
-        // this will build the chunk data from the regMap.
+
+    // rebuild internal structures - subtractive link lists and volumes.
+    private void rebuild() {
         Plugin.warn("Regions are not chunked!");
+
+        for(Region r: regMap.values()){
+            r.subtractive_children = new ArrayList<>();
+            for(Region child: regMap.values()){
+                if(child.link == r && child.isSubtractive)
+                    r.subtractive_children.add(child);
+            }
+        }
+        fixVolumes();
     }
     
     // this gets the set of all regions which have that location.
     // TODO make this use chunks!
     public Set<Region> getRegionSet(Location loc,boolean ignoreLinks){
         Set<Region> set = new HashSet<Region>();
+        outer_loop:
         for(Region r: regMap.values()){
-            if(r.contains(loc)) {
-                if(r.link!=null && !ignoreLinks)
-                    set.add(r.link);
-                else
+            if(!r.contains(loc))
+                continue;
+            if(r.isSubtractive && r.link!=null) {
+                // being inside a hole never puts you in its parent; only show the hole itself
+                // when looking at raw regions.
+                if(ignoreLinks)
                     set.add(r);
+                continue;
             }
+            // the top-level region this one belongs to; its holes cut through it and
+            // through all its additive children.
+            Region root = (r.link!=null) ? r.link : r;
+            for(Region sub: root.subtractive_children){
+                if(sub.contains(loc))
+                    continue outer_loop;
+            }
+            set.add(ignoreLinks ? r : root);
         }
         return set;
     }
     
     // fix up the volumes by setting volume of regions to myVolume plus any linked regions.
-    public void fixVolumes() {
+    private void fixVolumes() {
         // first clear all volumes back
         Collection<Region> set = regMap.values();
         for(Region r:set)r.clearVolume();
-        // then take care of links
+        // then add additive children
         for(Region r:set) {
-            if(r.link != null) {
+            if(r.link != null && !r.isSubtractive) {
                 r.link.addLinkedVolume(r);
             }
         }
+        // then remove holes. A hole cuts through the parent and all its additive children,
+        // so subtract its overlap with each of them. Like the additive case this is
+        // approximate: places where the parent and children overlap inside the hole are
+        // subtracted more than once.
+        for(Region sub:set) {
+            if(sub.link == null || !sub.isSubtractive)
+                continue;
+            Region parent = sub.link;
+            double v = parent.intersectionVolume(sub);
+            for(Region child:set) {
+                if(child.link == parent && !child.isSubtractive)
+                    v += child.intersectionVolume(sub);
+            }
+            parent.subtractVolume(v);
+        }
     }
-    
-    public void link(Region rparent, Region rthis) {
+
+    public void link(Region rparent, Region rthis, boolean subtractive) {
         rthis.link = rparent;
         rthis.linkID = rparent.id;
+        rthis.isSubtractive = subtractive;
         if(rparent == rthis) {
             Plugin.warn("Attempt to link region to itself");;
             return;
@@ -172,31 +208,29 @@ public class RegionManager {
             return;
         }
         Plugin.log(String.format("Link: making %d the parent of %d",rparent.id,rthis.id));
-        fixVolumes();
+        rebuild();
     }
     
     public void unlink(Region r) {
         r.link = null;
         r.linkID = 0;
-        fixVolumes();
+        r.isSubtractive = false;
+        rebuild();
     }
     
     public void delete(Region r) {
         regMap.remove(r.id);
-        rebuildChunks();
-        fixVolumes();
+        rebuild();
     }
     
     public void extend(Region r, Location location) {
         r.extend(location);
-        rebuildChunks();
-        fixVolumes();
+        rebuild();
     }
     
     public void setRegBox(Region r, BoundingBox aabb) {
         r.setAABB(aabb);
-        rebuildChunks();
-        fixVolumes();		
+        rebuild();
     }
     
     
@@ -222,7 +256,7 @@ public class RegionManager {
             // now it's done, we switch to the new map and recreate the chunks
             regMap = newm;
             idCtr = maxID+1; // replace ID counter
-            rebuildChunks();
+
             // and rebuild the links
             for(Region r: regMap.values()) {
                 if(r.linkID>0)
@@ -230,7 +264,7 @@ public class RegionManager {
                 else
                     r.link = null;
             }
-            fixVolumes();
+            rebuild();
         }
         
     }
