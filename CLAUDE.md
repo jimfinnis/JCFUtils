@@ -22,7 +22,7 @@ mvn package
 - Non-standard layout: `sourceDirectory` is `src/` (no `src/main/java`), and `plugin.yml` sits at the module root and is pulled in as the only resource. `config.yml` is the default config (`saveDefaultConfig()`).
 - When bumping the version, update both `pom.xml` and `plugin.yml`.
 - The compiler targets Java 21 (`maven.compiler.release` in `pom.xml`), which is what Spigot 1.21.x requires at runtime.
-- IntelliJ: the project must be loaded from `JCFUtils/pom.xml` as a Maven project (right-click it → Add as Maven Project). If the IDE only has a plain module at the repo root, `src` is not a source root and `spigot-api` is not on the classpath, so there is no completion or highlighting. `JCFUtils/.classpath` and `.project` are stale Eclipse leftovers and should be ignored.
+- IntelliJ: the project must be loaded from `JCFUtils/pom.xml` as a Maven project (right-click it → Add as Maven Project). If the IDE only has a plain module at the repo root, `src` is not a source root and `spigot-api` is not on the classpath, so there is no completion or highlighting.
 
 ## Architecture
 
