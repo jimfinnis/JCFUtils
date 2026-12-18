@@ -11,11 +11,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -58,6 +54,9 @@ public class Plugin extends JavaPlugin {
      */
     static Plugin instance = null;
     static Random rand = new Random();
+    static long TICK_RATE = 20;  // scheduler tick rate
+    static int sched = 0;   // our scheduler
+
 
     // data stored per player for placing/dropping blocks to delimit a region
     public class RegionPlacingData {
@@ -176,6 +175,42 @@ public class Plugin extends JavaPlugin {
         mgr.registerEvents(new BlockDropAndPlaceListener(), this);
         mgr.registerEvents(new PlayerMoveListener(), this);
         mgr.registerEvents(new PlayerJoinListener(playerLog), this);
+
+        // start a regular timer
+        if(!Bukkit.getScheduler().isCurrentlyRunning(sched)) {
+            sched = Bukkit.getScheduler().scheduleSyncRepeatingTask(this, () -> {
+                tick();
+            }, TICK_RATE * 60, TICK_RATE * 20); // tick every 20s
+        }
+
+    }
+
+    /**
+     * Play a sound at top volume to all players
+     */
+    void playSoundToAll(Sound s){
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            p.playSound(p, s, SoundCategory.MASTER, 1.0f, 1.0f);
+        }
+
+    }
+
+
+    /**
+     * regular timer tick
+     */
+    static int eveningChimePhase = 0;
+    private void tick(){
+        World w = Bukkit.getWorlds().getFirst();
+        long t = w.getTime();
+        int phaseStartTime = 12000+eveningChimePhase*100;
+        if(t > phaseStartTime){
+            eveningChimePhase++;
+            if(eveningChimePhase>=5)
+                eveningChimePhase=0;
+            playSoundToAll(Sound.BLOCK_BELL_USE);
+            Plugin.log("Time:"+t+"  Bell phase:"+eveningChimePhase);
+        }
     }
 
 
