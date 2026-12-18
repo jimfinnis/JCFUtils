@@ -199,17 +199,21 @@ public class Plugin extends JavaPlugin {
     /**
      * regular timer tick
      */
-    static int eveningChimePhase = 0;
+    static int eveningChimePhase = -1;
     private void tick(){
         World w = Bukkit.getWorlds().getFirst();
         long t = w.getTime();
+        if(t<12000) // it's daytime, reset the chimes to zero (they'll now run when it gets late)
+            eveningChimePhase = 0;
+
         int phaseStartTime = 12000+eveningChimePhase*100;
-        if(t > phaseStartTime){
-            eveningChimePhase++;
-            if(eveningChimePhase>=5)
-                eveningChimePhase=0;
-            playSoundToAll(Sound.BLOCK_BELL_USE);
+        // if it's time for the next bong, and chimes are active (>=0), do it.
+        if(t > phaseStartTime && eveningChimePhase>=0){
             Plugin.log("Time:"+t+"  Bell phase:"+eveningChimePhase);
+            eveningChimePhase++;
+            if(eveningChimePhase>=5) // enough chimes already.
+                eveningChimePhase=-1;
+            playSoundToAll(Sound.BLOCK_BELL_USE);
         }
     }
 
