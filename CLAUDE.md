@@ -44,3 +44,5 @@ mvn package
 - The chunked spatial index described in `REGIONS.md` is not implemented. `getRegionSet` does a linear scan; `rebuild()` is where chunk building would go (it currently just warns "Regions are not chunked!").
 
 **Other components.** `PlayerLog` records join/quit/kick events (wired up through `PlayerJoinListener`), loaded and saved alongside the regions. `CreatureSpawnListener` cancels natural spawns above the configured `lightspawnlevel`.
+
+**Dusk bell.** `onEnable` starts a repeating sync task that calls `Plugin.tick()` every 20 seconds (first run after 60s). `tick()` reads the time of the first loaded world, and once it passes 12000 (dusk) it plays `BLOCK_BELL_USE` to every online player via `playSoundToAll()`, once per tick, five times. The static `eveningChimePhase` tracks this: 0–4 while ringing, -1 when done for the night, and it is reset to 0 whenever the time is below 12000. It starts at -1 so that starting the server at night doesn't ring. Bukkit cancels the task when the plugin is disabled. Any other periodic work can go in `tick()`.
